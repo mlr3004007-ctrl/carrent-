@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Rental - Supabase Integration</title>
+</head>
+<body>
+    <div id="container"></div>
+
+    <script type="module">
+        // Your Supabase configuration
+        const SUPABASE_URL = 'YOUR_SUPABASE_URL_HERE';
+        const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY_HERE';
+        
+        // Initialize Supabase client (you'll need to include the Supabase library)
+        // const { createClient } = supabase;
+        // const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentAdmin = null;
+
+        // ====== Display reservations with corrected syntax ======
+        async function displayReservations(reservations) {
+            const container = document.getElementById('container');
+            
+            let html = `
+                <h2>Reservations</h2>
+                <table border="1" style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr>
+                            <th>Customer Name</th>
+                            <th>Phone Number</th>
+                            <th>Car ID</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Total Days</th>
+                            <th>Total Price</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            reservations.forEach(r => {
+                html += `
+                    <tr>
+                        <td>${escapeHtml((r.first_name || "") + " " + (r.last_name || ""))}</td>
+                        <td>${escapeHtml(r.phone_number || "")}</td>
+                        <td>${r.car_id ?? ""}</td>
+                        <td>${r.start_date ?? ""}</td>
+                        <td>${r.end_date ?? ""}</td>
+                        <td>${r.total_days ?? ""}</td>
+                        <td>${r.total_price ?? ""}</td>
+                    </tr>
+                `;
+            });
+            
+            html += `
+                    </tbody>
+                </table>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        // ====== HTML escaping function for safe display ======
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return "";
+            return String(s)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // ====== Load cars for public view ======
+        async function loadCarsPublic() {
+            try {
+                // Replace with actual Supabase query
+                // const { data, error } = await supabaseClient
+                //     .from('cars')
+                //     .select('*')
+                //     .eq('available', true);
+                
+                console.log('Loading public cars...');
+                // Mock data for demo
+                const cars = [];
+                displayCars(cars);
+            } catch (error) {
+                console.error('Error loading public cars:', error);
+            }
+        }
+
+        // ====== Load cars for admin view ======
+        async function loadCarsAdmin() {
+            try {
+                // Replace with actual Supabase query
+                // const { data, error } = await supabaseClient
+                //     .from('cars')
+                //     .select('*');
+                
+                console.log('Loading admin cars...');
+                // Mock data for demo
+                const cars = [];
+                displayCars(cars);
+            } catch (error) {
+                console.error('Error loading admin cars:', error);
+            }
+        }
+
+        // ====== Load reservations for admin ======
+        async function loadReservationsAdmin() {
+            try {
+                // Replace with actual Supabase query
+                // const { data, error } = await supabaseClient
+                //     .from('reservations')
+                //     .select(`
+                //         *,
+                //         cars (
+                //             brand,
+                //             model,
+                //             year,
+                //             license
+                //         )
+                //     `)
+                //     .order('created_at', { ascending: false });
+                
+                console.log('Loading reservations...');
+                // Mock data for demo
+                const reservations = [
+                    {
+                        first_name: "John",
+                        last_name: "Doe",
+                        phone_number: "+1234567890",
+                        car_id: "1",
+                        start_date: "2024-01-15",
+                        end_date: "2024-01-20",
+                        total_days: 5,
+                        total_price: 750
+                    }
+                ];
+                
+                displayReservations(reservations);
+            } catch (error) {
+                console.error('Error loading reservations:', error);
+            }
+        }
+
+        // ====== Display cars ======
+        function displayCars(cars) {
+            const container = document.getElementById('container');
+            
+            let html = `
+                <h2>Available Cars</h2>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px;">
+            `;
+            
+            cars.forEach(car => {
+                html += `
+                    <div style="border: 1px solid #ddd; padding: 15px; border-radius: 8px;">
+                        <h3>${escapeHtml(car.brand)} ${escapeHtml(car.model)}</h3>
+                        <p>Year: ${car.year || 'N/A'}</p>
+                        <p>Price: ${car.price_per_day || 'N/A'} per day</p>
+                        <p>Status: ${car.available ? 'Available' : 'Not Available'}</p>
+                    </div>
+                `;
+            });
+            
+            html += `
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        // ====== Initial loading and polling for updates ======
+        async function initialLoad() {
+            await loadCarsPublic();
+            // If admin is logged in, update admin panels
+            if (currentAdmin) {
+                await loadCarsAdmin();
+                await loadReservationsAdmin();
+            }
+        }
+
+        // Initial load
+        initialLoad();
+
+        // Simple polling every 20s to refresh lists (so admin adds reflect for public)
+        setInterval(async () => {
+            await loadCarsPublic();
+            if (currentAdmin) {
+                await loadCarsAdmin();
+                await loadReservationsAdmin();
+            }
+        }, 20000);
+
+        // ====== Console help ======
+        console.log("App started. Supabase URL:", SUPABASE_URL);
+        console.log("Open the page, create an admin (show Demo), then login to access admin panel.");
+    </script>
+</body>
+</html>
